@@ -76,7 +76,7 @@ function refreshCharger(){
  displayTexture.needsUpdate=true;
 }
  renderer.shadowMap.enabled=true;
- renderer.shadowMap.type=T.PCFSoftShadowMap;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.shadowMap.autoUpdate=false;
  renderer.toneMappingExposure=1.05;
  sun.position.set(-7,13,9);

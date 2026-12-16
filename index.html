@@ -28,7 +28,7 @@ small.onchange=()=>{document.body.classList.remove('nav-hidden','nav-open');menu
 function selectPage(title){document.querySelector('#page-title').textContent=title;document.body.classList.remove('nav-open');menuState();}
 document.querySelector('#live-tab').addEventListener('click',()=>selectPage('A minha casa'));
 document.querySelector('#history-tab').addEventListener('click',()=>selectPage('Histórico de energia'));
-for(const a of document.querySelectorAll('a[href="#house-view"],a[href="#controls-panel"]'))a.addEventListener('click',()=>document.querySelector('#live-tab').click());</script><script type="module" src="./app.mjs?v=fast3d1"></script><script type="module" src="./database.mjs?v=flux2"></script><script type="module">
+for(const a of document.querySelectorAll('a[href="#house-view"],a[href="#controls-panel"]'))a.addEventListener('click',()=>document.querySelector('#live-tab').click());</script><script type="module" src="./app.mjs?v=fast3d2"></script><script type="module" src="./database.mjs?v=flux2"></script><script type="module">
 const q=s=>document.querySelector(s);
 q('.stage').prepend(q('.map'));
 for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{const el=document.getElementById(b.dataset.go);if(el.tagName==='BUTTON'){el.click();window.scrollTo(0,0)}else el.scrollIntoView({behavior:'smooth'})};
