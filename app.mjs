@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {OrbitControls} from './OrbitControls.js';
 import {GLTFLoader} from './GLTFLoader.js';
 import {DEFAULTS,dispatch} from './model.mjs';
-
+import {bindSerial} from './serial.mjs';
 const $=s=>document.querySelector(s),fmt=(x,n=2)=>x.toLocaleString('pt-PT',{minimumFractionDigits:n,maximumFractionDigits:n});
 const state={...DEFAULTS};let running=false,speed=60,seconds=0,totals={},history=[],result=dispatch(state,0),model,inputsSource='SCADA';
 const configs=[['pv','FV disponível',0,10.35,.05,'kW'],['load','Consumo pedido pela casa',0,10.35,.05,'kW'],['soc','SOC bateria (6 kWh)',0,100,.01,'%'],['contract','Potência contratada',0,10.35,.05,'kVA'],['ev_soc','SOC veículo (44 kWh)',0,100,.01,'%']];
@@ -125,5 +125,20 @@ for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>
 function resize(){const r=canvas.parentElement.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.fov=2*Math.atan(Math.tan(37*Math.PI/360)*Math.max(1,1.3/camera.aspect))*180/Math.PI;camera.updateProjectionMatrix();drawChart();}window.addEventListener('resize',resize);resize();
 const pinUpdate=bindPins(THREE,camera,canvas);
 let last=performance.now(),acc=0;function tick(now){const dt=Math.min(.5,(now-last)/1000);last=now;acc+=dt;if(acc>=.2){if(running)update(acc*speed);acc=0;}orbit.update();exterior?.animate(now,result);renderer.render(scene,camera);pinUpdate(exterior,model);requestAnimationFrame(tick);}requestAnimationFrame(tick);
+let usbStarted=false;
+bindSerial({
+ serial:navigator.serial,button:$('#usb'),status:$('#usb-status'),
+ setLive(live){
+   if(!live){usbStarted=false;inputsSource='SCADA';}
+   $('#pv').disabled=$('#load').disabled=live;
+   $('.mast .source').textContent=live?'ESP32 · USB':'Demonstração';
+ },
+ receiveSample({pv,load}) {
+  if(!usbStarted){running=true;usbStarted=true;}
+  state.pv=pv;state.load=(load/12)*state.contract;inputsSource='ESP32_POT';
+  update(0);
+  return {green:result.ev>0,blue:result.pv>result.load,red:result.overload};
+ },
+});
 window.smartgrid={loaded:false,get state(){return {...state}},get result(){return {...result}},get totals(){return {...totals}},get seconds(){return seconds},get speed(){return speed},get running(){return running},startLive(){speed=1;$('#speed').value='1';running=true;update(0);},get inputsSource(){return inputsSource},setSpeed(v){if(!Number.isFinite(v)||v<1||v>3600)throw Error('Invalid speed');speed=v;if(![...$('#speed').options].some(o=>Number(o.value)===v))$('#speed').add(new Option(v+'×',String(v)));$('#speed').value=String(v);},setMode(mode){if(!['SOLAR','HYBRID','GRID','STOP'].includes(mode))throw Error('Invalid mode');state.mode=mode;update(0);},setInputs(p){for(const [k,,min,max]of [...configs])if(k in p){if(!Number.isFinite(p[k]))throw Error('Invalid input');state[k]=Math.max(min,Math.min(max,p[k]));}inputsSource='SCADA';update(0);},advance(dt){update(dt);},get objectCount(){return objects.size}};
 update(0);
