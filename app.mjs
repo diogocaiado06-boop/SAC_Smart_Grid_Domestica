@@ -1,9 +1,9 @@
 import {bindPins} from './pins.mjs';
 import {exteriorView} from './exterior.mjs?v=home';
-import {furnish} from './residence.mjs';
+
 import * as THREE from 'three';
 import {OrbitControls} from './OrbitControls.js';
-import {GLTFLoader} from './GLTFLoader.js';
+
 import {DEFAULTS,dispatch} from './model.mjs';
 import {bindSerial} from './serial.mjs';
 const $=s=>document.querySelector(s),fmt=(x,n=2)=>x.toLocaleString('pt-PT',{minimumFractionDigits:n,maximumFractionDigits:n});
@@ -37,10 +37,13 @@ function update(dt){
  $('#detail-grid').textContent=result.grid_net>.001?'A importar':result.grid_net<-.001?'A exportar':'Sem troca';
  $('#detail-bat').textContent=fmt(state.soc,1)+'% · '+(batteryPower>.001?'A carregar':batteryPower<-.001?'A fornecer':'Em repouso');
  $('#detail-ev').textContent=fmt(state.ev_soc,1)+'% · '+(result.ev>.001?'A carregar':'Em espera');
- drawChart();updateDevices();
+ drawChart();refreshScene();
 }
 const chart=$('#chart');function drawChart(){const rect=chart.getBoundingClientRect(),dpr=window.devicePixelRatio||1;chart.width=Math.max(1,rect.width*dpr);chart.height=128*dpr;const c=chart.getContext('2d');c.scale(dpr,dpr);const w=rect.width,h=128,pad=30;const yy=v=>h/2-v/16*(h/2-10);c.strokeStyle='#263c45';c.fillStyle='#93aab2';c.font='10px system-ui';for(const v of [-12,0,12]){c.beginPath();c.moveTo(pad,yy(v));c.lineTo(w,yy(v));c.stroke();c.fillText(v,0,yy(v)+4);}for(const [key,color]of [['pv','#ffc66b'],['load','#64d2ff'],['grid_net','#67ecc1'],['ev','#b497ff']]){c.strokeStyle=color;c.lineWidth=1.8;c.beginPath();const arr=history.length>1?history:Array(120).fill(result);arr.forEach((r,i)=>{const x=pad+(w-pad)*i/(arr.length-1),y=yy(r[key]);i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();}}
 // The GLB contains the editable Blender architecture, furniture and devices.
+const objects=new Map();
+let refreshScene=()=>{},renderFrame=()=>{};
+function startExterior(){
 const canvas=$('#scene'),renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
 const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(37,1,.1,300);camera.position.set(18,19,25);const orbit=new OrbitControls(camera,canvas);orbit.target.set(0,2.6,-2);orbit.enableDamping=true;orbit.maxDistance=75;orbit.minDistance=3;orbit.maxPolarAngle=Math.PI*.49;
 scene.add(new THREE.HemisphereLight(0xb9deff,0x34413b,2));const sun=new THREE.DirectionalLight(0xffe3ba,3);sun.position.set(-8,18,8);scene.add(sun);const fill=new THREE.DirectionalLight(0x8abaff,1.8);fill.position.set(8,10,-8);scene.add(fill);
@@ -72,33 +75,30 @@ function refreshCharger(){
  ctx.fillRect(24,320,432*state.ev_soc/100,20);
  displayTexture.needsUpdate=true;
 }
-new GLTFLoader().load('./smartgrid.glb',g=>{model=g.scene;scene.add(model);model.traverse(o=>{objects.set(o.name,o);if(o.isMesh){o.castShadow=true;o.receiveShadow=true;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.name.startsWith('LED_'))LEDs[m.name]=m;}}});
- // Keep the architecture, furniture, solar roof and garage in the residential view.
- const equipment=/^(Battery|Breadboard|Bus inverter|Chart_|Deck edge|Energy fascia|ESP|Fascia|Floating architectural|Flow_|Front fascia|Graph|Grid |Inverter|Lab|LED|Meter|Overhead|Pot|Pulse_|PV_title|Readout|Resistor|SCADA|Smart meter|Subtitle|System tag|Title|USB|Jumper|Bench|Micro USB|Pin header|GPIO)/i;
- for(const o of model.children){if(equipment.test(o.name.replaceAll('_',' '))||equipment.test(o.name))o.visible=false;}
- function detail(x,y,z,w,h,depth,color){
-   const part=new THREE.Mesh(new THREE.BoxGeometry(w,h,depth),new THREE.MeshStandardMaterial({color}));
-   part.position.set(x,y,z);model.add(part);
- }
- for(const x of [4.47,6.53]){detail(x,1.56,-3.65,.18,.13,.24,0x354858);detail(x,1.26,-4.25,.04,.05,.22,0xc0cbd2);}
- for(const x of [4.84,6.16])detail(x,1.14,-5.95,.28,.10,.08,0xb43436);
- for(const x of [4.25,6.75])detail(x,.385,-4.35,.055,.014,4.7,0xf2eee3);
- for(const x of [-5.35,-3.75,-2.15])detail(x,5.4,-7.42,.045,1.5,.06,0x414d50);
- furnish(model,renderer,sun,fill,scene);
- const originalDisplay=objects.get('EV_Display');
- if(originalDisplay)originalDisplay.visible=false;
- const chargerScreen=new THREE.Mesh(new THREE.PlaneGeometry(.475,.395),
-   new THREE.MeshBasicMaterial({map:displayTexture,toneMapped:false}));
- chargerScreen.position.set(3.7,1.88,-3.11);
- model.add(chargerScreen);
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=T.PCFSoftShadowMap;
+ renderer.shadowMap.autoUpdate=false;
+ renderer.toneMappingExposure=1.05;
+ sun.position.set(-7,13,9);
+ sun.target.position.set(0,2,-4);
+ scene.add(sun.target);
+ sun.castShadow=true;
+ sun.shadow.mapSize.set(2048,2048);
+ Object.assign(sun.shadow.camera,{left:-14,right:14,top:13,bottom:-13,near:.5,far:48});
+ sun.shadow.camera.updateProjectionMatrix();
+ sun.shadow.normalBias=.018;
+ sun.shadow.bias=-.00015;
+ fill.color.set(0xc8ddff);
+ fill.intensity=.65;
+ const sky=scene.children.find(o=>o.isHemisphereLight);
+ sky.color.set(0xfff8eb);
+ sky.groundColor.set(0xb99d83);
+ sky.intensity=1.36;
+
+ model=new THREE.Group();
  exterior=exteriorView(scene,displayTexture);
  chooseView('exterior');
- $('#loading').classList.add('hidden');window.smartgrid.loaded=true;updateDevices();
-},undefined,e=>{$('#loading').textContent='Não foi possível carregar o modelo. Confirma o endereço no XAMPP e a presença de smartgrid.glb. '+e.message;window.smartgrid.error=String(e);});
-function updateDevices(){if(!model)return;
- const fill=objects.get('Battery_Fill');if(fill){fill.scale.y=Math.max(.005,state.soc/100);fill.position.y=.39+.9*state.soc/100;}
- for(const [name,on]of [['LED_Green',result.ev>0],['LED_Blue',result.pv>result.load],['LED_Red',result.overload]])if(LEDs[name])LEDs[name].emissiveIntensity=on?8:.05;
- for(const [name,val]of [['Pot_PV',state.pv/12],['Pot_Load',state.load/12]]){const o=objects.get(name);if(o)o.rotation.y=val*Math.PI*1.5-Math.PI*.75;}
+ function updateDevices(){
  sun.intensity=1.35+state.pv*.27;
  refreshCharger();
 }
@@ -124,7 +124,25 @@ function chooseView(view){
 for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>chooseView(button.dataset.view);
 function resize(){const r=canvas.parentElement.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.fov=2*Math.atan(Math.tan(37*Math.PI/360)*Math.max(1,1.3/camera.aspect))*180/Math.PI;camera.updateProjectionMatrix();drawChart();}window.addEventListener('resize',resize);resize();
 const pinUpdate=bindPins(THREE,camera,canvas);
-let last=performance.now(),acc=0;function tick(now){const dt=Math.min(.5,(now-last)/1000);last=now;acc+=dt;if(acc>=.2){if(running)update(acc*speed);acc=0;}orbit.update();exterior?.animate(now,result);renderer.render(scene,camera);pinUpdate(exterior,model);requestAnimationFrame(tick);}requestAnimationFrame(tick);
+ updateDevices();
+ exterior.animate(performance.now(),result);
+ renderer.render(scene,camera);
+ pinUpdate(exterior,model);
+ $('#loading').classList.add('hidden');
+ window.smartgrid.loaded=true;
+ refreshScene=updateDevices;
+ renderFrame=now=>{orbit.update();exterior.animate(now,result);renderer.render(scene,camera);pinUpdate(exterior,model)};
+
+}
+function sceneError(error){
+ console.error(error);
+ renderFrame=refreshScene=()=>{};
+ window.smartgrid.error=String(error);
+ const box=$('#loading');
+ box.classList.remove('hidden');
+ box.textContent='3D indisponível. Verifica a aceleração gráfica do navegador. Os controlos e gráficos continuam disponíveis.';
+}
+let last=performance.now(),acc=0;function tick(now){const dt=Math.min(.5,(now-last)/1000);last=now;acc+=dt;if(acc>=.2){if(running)update(acc*speed);acc=0;}try{renderFrame(now)}catch(e){sceneError(e)}requestAnimationFrame(tick);}requestAnimationFrame(tick);
 let usbStarted=false;
 bindSerial({
  serial:navigator.serial,button:$('#usb'),status:$('#usb-status'),
@@ -142,3 +160,5 @@ bindSerial({
 });
 window.smartgrid={loaded:false,get state(){return {...state}},get result(){return {...result}},get totals(){return {...totals}},get seconds(){return seconds},get speed(){return speed},get running(){return running},startLive(){speed=1;$('#speed').value='1';running=true;update(0);},get inputsSource(){return inputsSource},setSpeed(v){if(!Number.isFinite(v)||v<1||v>3600)throw Error('Invalid speed');speed=v;if(![...$('#speed').options].some(o=>Number(o.value)===v))$('#speed').add(new Option(v+'×',String(v)));$('#speed').value=String(v);},setMode(mode){if(!['SOLAR','HYBRID','GRID','STOP'].includes(mode))throw Error('Invalid mode');state.mode=mode;update(0);},setInputs(p){for(const [k,,min,max]of [...configs])if(k in p){if(!Number.isFinite(p[k]))throw Error('Invalid input');state[k]=Math.max(min,Math.min(max,p[k]));}inputsSource='SCADA';update(0);},advance(dt){update(dt);},get objectCount(){return objects.size}};
 update(0);
+
+try{startExterior()}catch(error){sceneError(error)}
