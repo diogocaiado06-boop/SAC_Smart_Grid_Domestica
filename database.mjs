@@ -102,18 +102,63 @@ const numberAtPoint=new Intl.NumberFormat('pt-PT',{minimumFractionDigits:2,maxim
 function drawStats(){
  const svg=$('#period-plot');svg.replaceChildren();
  function add(tag,attrs,txt){const el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(txt!==undefined)el.textContent=txt;svg.append(el);}
- const active=curves.filter(([,k])=>$('#show-'+k).checked),daily=period==='day';
+ 
+ const daily=period==='day',bars=['month','year'].includes(period);
+ const active=bars?curves.slice(0,2):curves.filter(([,k])=>$('#show-'+k).checked);
+ for(const [,key] of curves){
+ const box=$('#show-'+key);box.parentElement.style.display=bars?'none':'';
+ }
+ const legend=$('#period-legend');
+ legend.querySelectorAll('.bars-key').forEach(e=>e.remove());
+ if(bars)for(const [name,key,color] of active){
+ const el=document.createElement('span');el.className='bars-key';el.style.cssText='border-left:10px solid '+color+';padding-left:6px;color:white';
+ el.textContent=key==='pv'?'Produção solar':'Consumo total (casa + PCVE)';legend.append(el);
+ }
+ svg.setAttribute('aria-label',bars?'Produção solar e consumo total em kWh':'Fluxos de energia');
+
  const val=(r,k)=>daily?Number(r['power_'+k]):vals(r)[k];
- const peak=Math.max(1,...statsRows.flatMap(r=>active.map(([,k])=>val(r,k))));
+ const peak=Math.max(daily||!statsRows.length?1:0.001,...statsRows.flatMap(r=>active.map(([,k])=>val(r,k))));
  let last=period==='day'?1439:period==='month'?new Date(Date.UTC(+picker.value.slice(0,4),+picker.value.slice(5,7),0)).getUTCDate()-1:period==='year'?11:Math.max(1,Number(statsRows.at(-1)?.bucket)-Number(statsRows[0]?.bucket)||1);
  const pos=r=>daily?Number(r.bucket.slice(0,2))*60+Number(r.bucket.slice(3)):period==='month'?Number(r.bucket.slice(-2))-1:period==='year'?Number(r.bucket.slice(-2))-1:Number(r.bucket)-Number(statsRows[0].bucket);
- const x=v=>52+680*v/last,y=v=>174-145*v/peak;
- for(let i=0;i<5;i++){const v=peak*i/4;add('line',{x1:52,x2:732,y1:y(v),y2:y(v),stroke:'#d7e2e8','stroke-dasharray':'3 4'});add('text',{x:47,y:y(v)+4,'text-anchor':'end',fill:'#506779','font-size':12},v.toLocaleString('pt-PT',{maximumFractionDigits:2}));}
+ const slot=680/(last+1),x=v=>bars?52+slot*(v+.5):52+680*v/last,y=v=>174-145*v/peak;
+ for(let i=0;i<5;i++){const v=peak*i/4;add('line',{x1:52,x2:732,y1:y(v),y2:y(v),stroke:'#d7e2e8','stroke-dasharray':'3 4'});add('text',{x:47,y:y(v)+4,'text-anchor':'end',fill:'#506779','font-size':12},v.toLocaleString('pt-PT',{maximumFractionDigits:peak<0.1?3:2}));}
  add('text',{x:8,y:16,fill:'#506779','font-size':12},daily?'kW':'kWh');
- for(const [name,key,color] of active){let points=[];
- function flush(){if(points.length>1){const p=points.map(a=>a.join(',')).join(' ');add('polygon',{points:points[0][0]+',174 '+p+' '+points.at(-1)[0]+',174',fill:color,opacity:.08});add('polyline',{points:p,stroke:color,fill:'none','stroke-width':2});}else if(points.length)add('circle',{cx:points[0][0],cy:points[0][1],r:3,fill:color});points=[];}
- let prev=-2;for(const r of statsRows){const n=pos(r);if(n-prev>1)flush();points.push([x(n),y(val(r,key))]);prev=n;}flush();}
- for(const f of [0,.5,1]){const n=Math.round(last*f);const label=daily?(f===1?'23:59':f===0?'00:00':'12:00'):period==='month'?String(n+1):period==='year'?['Jan','Jul','Dez'][f*2]:statsRows.length?String(Number(statsRows[0].bucket)+n):'';add('text',{x:x(n),y:199,'text-anchor':'middle',fill:'#506779','font-size':12},label);}
+
+ if(bars){
+ const w=slot*.36;
+ for(const r of statsRows)active.forEach(([name,key,color],i)=>{
+ const h=y(val(r,key));add('rect',{x:x(pos(r))+(i?1:-w-1),y:h,width:w,height:174-h,rx:Math.min(2,(174-h)/2),fill:color});
+ });
+ const months='Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez'.split(' ');
+ for(let i=0;i<=last;i++){
+ if(period==='month'&&i%5&&i!==last)continue;
+ if(period==='month'&&i!==last&&last-i<3)continue;
+ add('text',{x:x(i),y:199,'text-anchor':'middle','font-size':13},period==='month'?i+1:months[i]);
+ }
+ }else{
+ for(const [,key,color] of active){
+ let pts=[],prev=-2;
+ function flush(){
+ if(!pts.length)return;
+ let path='M'+pts[0].join(' ');
+ for(let i=1;i<pts.length;i++){
+ const [a,b]=pts[i-1],[c,d]=pts[i],dx=(c-a)/3;
+ const slope=j=>{if(!j||j===pts.length-1)return 0;
+ const l=pts[j][1]-pts[j-1][1],r=pts[j+1][1]-pts[j][1];
+ return l*r>0?2*l*r/(l+r):0;};
+ path+=' C'+[a+dx,b+slope(i-1)/3,c-dx,d-slope(i)/3,c,d].join(' ');
+ }
+ if(pts.length>1){
+ add('path',{d:path+' L'+pts.at(-1)[0]+' 174 H'+pts[0][0]+' Z',fill:color,opacity:.08});
+ add('path',{d:path,stroke:color,fill:'none','stroke-width':2,'stroke-linecap':'round'});
+ }
+ add('circle',{cx:pts.at(-1)[0],cy:pts.at(-1)[1],r:2.6,fill:color});pts=[];
+ }
+ for(const r of statsRows){const n=pos(r);if(n-prev>1)flush();pts.push([x(n),y(val(r,key))]);prev=n;}flush();
+ }
+ const ticks=daily?[0,360,720,1080,1439]:[...new Set([0,Math.round(last/2),last])];
+ for(const n of ticks)add('text',{x:x(n),y:199,'text-anchor':'middle','font-size':13},daily?(n===1439?'23:59':String(n/60).padStart(2,'0')+':00'):statsRows.length&&n<=Number(statsRows.at(-1).bucket)-Number(statsRows[0].bucket)?String(Number(statsRows[0].bucket)+n):'');
+ }
  const guide=document.createElementNS(svg.namespaceURI,'line');
  guide.setAttribute('y1','20');guide.setAttribute('y2','174');
  guide.setAttribute('stroke','#43566e');guide.setAttribute('stroke-dasharray','4 3');guide.style.display='none';svg.append(guide);
@@ -123,16 +168,16 @@ function drawStats(){
    if(!cursor||!matrix||!statsRows.length||!active.length){hidePoint();return;}
    const point=new DOMPoint(cursor.x,cursor.y).matrixTransform(matrix.inverse());
    if(point.x<52||point.x>732||point.y<15||point.y>175){hidePoint();return;}
-   const target=(point.x-52)*last/680;
+   const target=bars?Math.min(last,Math.floor((point.x-52)/slot)):(point.x-52)*last/680;
    const row=statsRows.reduce((best,r)=>Math.abs(pos(r)-target)<Math.abs(pos(best)-target)?r:best);
-   const cx=x(pos(row));
+   if(bars&&pos(row)!==target){hidePoint();return;}const cx=x(pos(row));
    guide.setAttribute('x1',cx);guide.setAttribute('x2',cx);guide.style.display='';
    const heading=document.createElement('strong');
    heading.textContent=daily?picker.value.split('-').reverse().join('/')+' · '+row.bucket+' UTC':row.bucket;
    plotTip.replaceChildren(heading);
    for(const [name,key,color] of active){
      const line=document.createElement('div'),label=document.createElement('span'),value=document.createElement('b');
-     label.textContent=name;label.style.borderLeft='3px solid '+color;
+     label.textContent=bars&&key==="load"?"Consumo total":name;label.style.borderLeft='3px solid '+color;
      value.textContent=numberAtPoint.format(val(row,key))+' '+(daily?'kW':'kWh');
      line.append(label,value);plotTip.append(line);
    }
@@ -142,7 +187,7 @@ function drawStats(){
    plotTip.style.left=Math.max(0,Math.min(bounds.width-width,px+width+16<=bounds.width?px+12:px-width-12))+'px';
    plotTip.style.top=Math.max(0,Math.min(bounds.height-plotTip.offsetHeight,py-18))+'px';
  }
- svg.onpointermove=e=>{cursor={x:e.clientX,y:e.clientY};inspect();};
+ svg.onpointerdown=svg.onpointermove=e=>{cursor={x:e.clientX,y:e.clientY};inspect();};
  svg.onpointerleave=()=>{cursor=null;hidePoint();};
  inspect();
 }
