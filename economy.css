@@ -1,0 +1,19 @@
+#economy,.economic #period-card>:not(header,nav,.date-row,#economy),.economic>.db-toolbar,.economic #db-dialog{display:none!important}
+.economic #period-card>#economy{display:block!important;color:#16304b;text-align:left}
+#economy p,#plots output{font:13px/1.6 Inter,Arial,sans-serif;color:#50647a;margin:14px 0}
+#economy .prices{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.prices label{font-size:13px;font-weight:600}.prices input{display:block;width:140px;padding:8px;background:white;color:#16304b;border:1px solid #acbfd2;border-radius:8px}
+#sample-day{background:#e5f4ff;color:#115e9a;border:0;border-radius:8px;padding:10px}
+#figures,#plots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#figures>div,#plots article{background:#f4f8fc;border-radius:13px;padding:16px;position:relative;min-width:0}
+#figures>div:first-child{background:#006c5f;color:white}
+#figures span,#plots span{font-size:13px;margin-right:8px}#figures strong{display:block;font-size:clamp(16px,1.4vw,25px);overflow-wrap:anywhere}
+#figures i{position:absolute;right:10px;bottom:14px;width:42px;height:42px;border-radius:50%;background:conic-gradient(var(--ink) var(--pc),#dee8ef 0);mask:radial-gradient(transparent 48%,black 50%)}
+#plots{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+#plots article{border:1px solid #dce6ef;background:#fff}#plots h3{font-size:16px;color:#16304b}
+#plots svg{display:block;width:100%;height:auto;fill:#53657c;font:11px Arial;cursor:crosshair;touch-action:pan-y}
+#plots output{display:block;min-height:44px;margin:0;font-variant-numeric:tabular-nums}
+#sale{background:#0b2838dd;color:#9af7d6;font-size:12px;border-radius:8px;padding:5px 9px;margin-top:6px;max-width:260px}
+@media(max-width:1250px){#figures{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:980px){#plots{grid-template-columns:1fr}}
+@media(max-width:560px){#figures i{position:relative;display:block;right:auto;bottom:auto;margin-top:6px}#figures>div,#plots article{padding:10px}#figures span{font-size:12px}#sale{max-width:190px}}

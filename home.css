@@ -1,0 +1,96 @@
+:root{--bg:#18191e;--panel:#202127;--line:#34353d;--mint:#52edc2;--muted:#acadb6;color-scheme:dark}
+body{font-family:Inter,"Segoe UI",sans-serif;background:var(--bg);color:#fafafa}
+button,select,.select{background:#303139;color:#f5f5f6;border:0;border-radius:9px}
+button:hover{background:#3a3b45}
+.mast,.admin-main{max-width:1460px;margin:auto;padding:0 4vw}
+.mast{height:68px;position:relative}
+.logo,.mast nav,.source{display:flex;align-items:center;gap:10px}
+.logo{font-size:18px;font-weight:650;letter-spacing:-.6px}
+.logo svg{fill:var(--mint);color:var(--mint)}
+.mast nav button,.mast nav a{color:#babac2;background:none;text-decoration:none;padding:9px 15px;font-weight:500;line-height:1.45;font-size:14px;border-radius:9px}
+.mast nav [aria-pressed=true],.mast nav :hover{background:#303137;color:white}
+.source{color:var(--muted);font-size:12px}
+.source:before{content:'';width:7px;height:7px;background:var(--mint);border-radius:50%}
+#nav-toggle,.metrics,.overview,.wire,.legend,.stage-label>:not(#sale),#eco-tab i{display:none}
+#page-title{font-size:clamp(26px,2.4vw,36px);letter-spacing:-1px;margin:26px 0 0;font-weight:650}
+#powerState{color:var(--mint);font-size:16px;font-weight:500}
+.layout{grid-template-columns:minmax(0,1fr) clamp(315px,30vw,404px);gap:4vw;padding-bottom:50px}
+.stage{height:clamp(415px,43vw,595px);background:radial-gradient(ellipse at 50% 50%,#30323d 0%,#1e1f26 50%,#18191e 72%);isolation:isolate}
+#scene{display:block;width:100%;height:100%;touch-action:none}
+.map{position:absolute;inset:0;pointer-events:none;z-index:2}
+.asset{position:absolute;display:flex;flex-direction:column;align-items:start;padding-left:11px;border-left:1px solid #878995;color:#cdced6;line-height:1.4;font-weight:500;letter-spacing:.08em;font-size:11px;text-transform:uppercase;text-shadow:0 1px 5px #101016}
+.asset b{order:-1;letter-spacing:-.5px;font-weight:620;font-size:clamp(16px,1.52vw,22px);color:white;text-transform:none;font-variant-numeric:tabular-nums}
+.asset small{color:#cbccd4;font-size:11px;text-transform:none;letter-spacing:0}
+.asset[data-node=pv]{left:21%;top:5%;padding-bottom:7%}
+.asset[data-node=home]{left:71%;top:5%;padding-bottom:10%}
+.asset[data-node=grid]{left:82%;bottom:16%;padding-top:6%}
+.asset[data-node=bat]{left:52%;bottom:13%;padding-top:4%}
+.asset[data-node=ev]{left:6%;bottom:17%;padding-top:5%}
+.stage .views{position:absolute;display:flex;gap:3px;bottom:1%;left:50%;right:auto;transform:translateX(-50%);background:#24252c;border-radius:12px;padding:4px;z-index:3}
+.views button{font-size:12px;padding:8px 13px;background:transparent;color:#b9bac3}
+.views button[aria-pressed=true]{background:#41424c;color:white}
+.stage-label{left:auto;top:50%;right:0;z-index:3}
+#sale{background:#152920df;color:var(--mint);max-width:155px}
+#sale.off{display:none}
+.shortcuts{margin:18px 0 24px;display:grid;grid-template-columns:1fr 1fr;column-gap:30px}
+.shortcuts button{display:flex;gap:17px;padding:17px 4px;align-items:center;background:none;text-align:left;border-bottom:1px solid var(--line);border-radius:0;font-size:18px;font-weight:600}
+.shortcuts button:hover{color:var(--mint)}
+.shortcuts svg{color:#bbbcc4;width:25px;height:25px}
+.shortcuts small{display:block;margin-top:3px;font-size:13px;font-weight:400}
+.shortcuts i{margin-left:auto;font-style:normal;color:#868790;font-size:25px;font-weight:400}
+aside#controls-panel{border:0;padding:24px;border-radius:20px;align-self:start;overflow:visible}
+aside h2{font-size:23px;margin-top:6px;letter-spacing:-.6px}
+.mode-grid button{border:1px solid transparent;font-size:14px}
+.mode-grid button[aria-pressed=true]{background:#1b3c37;border-color:#50d9b4}
+.mode-grid button span{font-size:11px}.control label{font-size:13px}.control output{color:white;font-weight:600}
+input[type=range]{accent-color:var(--mint)}
+.scada,.status{padding-inline:0}.scada-head{flex-wrap:wrap}
+#archive{margin:20px 0 56px}
+#archive #period-card,#archive #db-dialog,.db-toolbar{background:#202127;color:#f7f8fb;border:0;border-radius:16px;padding:20px;box-shadow:none}
+#period-card header{height:auto;gap:10px;flex-wrap:wrap;padding:6px 0 18px}
+#period-card header strong,#archive #period-card b,#archive #db-dialog h2,#archive td,#archive th,#archive #period-card h3{color:#fafafa}
+#archive #period-card small,#archive #period-card p,#archive #plots output,#archive #period-card label{color:#bfc1ca}
+#archive #period-tabs{display:flex;gap:5px;margin:14px 0}
+#archive #period-tabs button,#archive .date-row button,#archive .date-row input,#archive .date-row select,#archive .prices input,#archive #sample-day{color:white;background:#32333c;border:0;border-radius:10px;padding:10px}
+#archive #period-tabs button[aria-pressed=true],#archive #sample-day{background:var(--mint);color:#12211e}
+.date-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+#archive #figures>div,#archive #plots article,#archive tr,#archive td,#archive th{background:#292a32;color:#f5f5f6;border-color:#43454f}
+#archive #figures>div:first-child{background:#145448}
+#archive svg text{fill:#c5c6cf}#archive #plots svg path[stroke="#dce6ef"]{stroke:#42434e}
+#archive #plots span{filter:brightness(1.7)}
+#archive #plots b{color:inherit}
+#archive .db-toolbar,#archive #db-dialog{margin-top:16px}
+#archive #db-dialog table{white-space:nowrap}#archive th,#archive td{padding:10px;font-size:13px}
+#archive #period-plot{width:100%}#archive #period-legend{display:flex;flex-wrap:wrap;gap:12px}
+#period-legend label{display:flex;gap:4px}
+@media(max-width:920px){
+.layout{display:flex;flex-direction:column;gap:14px}
+#controls-panel{width:100%}
+.mast{height:55px}.source{margin-left:auto;margin-right:15px}
+#nav-toggle{display:flex;background:none;padding:6px}
+.mast nav{display:none}.nav-open .mast nav{display:flex;position:absolute;z-index:20;right:4%;top:54px;background:#282930;flex-direction:column;align-items:stretch;border-radius:14px;padding:10px;box-shadow:0 12px 30px #0006}
+.mast nav>*{text-align:left}
+.stage{height:clamp(365px,72vw,525px)}
+#page-title{margin-top:18px}
+}
+@media(max-width:600px){
+.mast,.admin-main{padding-inline:5%}
+.shortcuts{grid-template-columns:1fr;margin-top:8px}
+.shortcuts button{padding:13px 0;border:0}
+.stage{height:clamp(370px,98vw,470px);margin-inline:-3vw}
+.asset{padding-left:6px;font-size:10px}.asset small{max-width:110px;font-size:10px}
+.asset[data-node=pv]{left:16%;top:5%}.asset[data-node=home]{left:68%;top:5%}
+.asset[data-node=grid]{left:77%;bottom:16%}.asset[data-node=bat]{left:40%;bottom:16%}.asset[data-node=ev]{left:4%;bottom:16%}
+.views button{padding:7px;font-size:11px}
+#sale{font-size:10px;max-width:130px}.stage-label{top:33%}
+#archive #period-card{padding:12px}.date-row{gap:4px}#source-picker{order:5}
+#archive #period-tabs button{padding:8px}
+}
+#archive{background:transparent;padding:0;color-scheme:dark}
+#archive #period-legend label{filter:brightness(1.7)}
+#archive #period-plot line{stroke:#46505a}
+#archive #period-card input,#archive #period-card select{color-scheme:dark}
+.asset small{color:white;text-shadow:0 1px 3px #000,0 0 6px #000,0 0 12px #000}
+@media(max-width:600px){#archive #period-plot text{font-size:22px}#archive .summary-row b{font-size:13px}}
+@media(max-width:360px){.asset b{font-size:14px}.asset small{max-width:85px}.asset[data-node=bat]{left:37%}.views button{padding:6px 5px}}
+
